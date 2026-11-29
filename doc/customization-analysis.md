@@ -139,19 +139,26 @@
 
 平台差异最大的一轴。
 
-| GN arg | Linux 默认 | Windows 默认 | 说明 |
-|---|---|---|---|
-| `skia_use_freetype` | **`true`** | **`false`** | Linux 字体光栅化 |
-| `skia_use_fontconfig` | **`true`** | `false` | 引入 fontconfig 运行时依赖 |
-| `skia_enable_fontmgr_fontconfig` | `true` | `false` | |
-| `skia_enable_fontmgr_win` | `false` | **`true`** | DirectWrite |
-| `skia_enable_fontmgr_win_gdi` | `false` | **`true`** | 老 GDI 路径，可关 |
-| `skia_enable_fontmgr_custom_embedded` | `true` | `false` | 内嵌字体 |
-| `skia_enable_fontmgr_custom_directory` | `true` | `false` | 目录扫描 |
-| `skia_enable_fontmgr_empty` | `false` | `false` | 完全由调用方提供 |
-| `skia_use_fontations` | `false` | `false` | Rust 字体后端，实验性 |
-| `skia_use_harfbuzz` | `true` | `true` | shaping |
+| GN arg | Linux 默认 | Windows 默认 | libskia2 选择 | 说明 |
+|---|---|---|---|---|
+| `skia_use_freetype` | **`true`** | **`false`** | `true`（两平台） | 字体光栅化 |
+| `skia_use_fontconfig` | **`true`** | `false` | Linux=`true` | 引入 fontconfig 运行时依赖 |
+| `skia_enable_fontmgr_fontconfig` | `true` | `false` | Linux=`true` | |
+| `skia_enable_fontmgr_win` | `false` | **`true`** | Windows=`true` | DirectWrite（系统字体） |
+| `skia_enable_fontmgr_win_gdi` | `false` | **`true`** | Windows=`false` | 老 GDI 路径，可关 |
+| `skia_enable_fontmgr_custom_embedded` | `true` | `false` | Linux=`true` | 内嵌字体 |
+| `skia_enable_fontmgr_custom_directory` | `true` | `false` | `true`（两平台） | 目录扫描 |
+| `skia_enable_fontmgr_empty` | `false` | `false` | `false` | 完全由调用方提供 |
+| `skia_use_fontations` | `false` | `false` | `false` | Rust 字体后端，实验性 |
+| `skia_use_harfbuzz` | `true` | `true` | `true` | shaping |
 | `skia_use_system_harfbuzz` | `false` | `false` | **保持 false**，用 Skia 自带的 |
+
+**Windows 上的双字体管理器**：Skia 的 `fontmgr_*` 是各自独立的 `optional()` 源集，
+全挂在 skia 核心 target 的 deps 上，互不排斥（根 `BUILD.gn` 的 `:fontmgr_win` 与
+`:fontmgr_custom_directory`）。所以 Windows 产物同时带 DirectWrite（`SkFontMgr_New_DirectWrite`，
+系统字体/默认）和 FreeType 的 custom-directory 端口（`SkFontMgr_New_Custom_Directory`，
+消费方自带的确定性字体目录）。后者硬依赖 `skia_use_freetype=true`，因此 Windows 现在
+也编译进 vendored FreeType（`skia_use_system_freetype2=false`）。
 
 **决策点**：是否要 fontconfig。
 - 要 → Linux 产物带运行时 `libfontconfig` 依赖，但系统字体自动发现能用

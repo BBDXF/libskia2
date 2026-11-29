@@ -8,10 +8,20 @@
 target_os="win"
 target_cpu="x64"
 
-# 字体：DirectWrite。freetype 在 Windows 上不需要。
-skia_use_freetype=false
+# 字体：DirectWrite 仍是默认/系统字体管理器；同时编译进 FreeType 的
+# custom-directory 端口（SkFontMgr_New_Custom_Directory），供消费方加载
+# 自带的确定性字体目录（drawgui 的 golden 测试依赖它）。
+#
+# 二者是 Skia 里各自独立的 optional() 源集，都挂在 skia 核心 target 的
+# deps 上，互不排斥（见 gn/skia.gni 与根 BUILD.gn 的 fontmgr_* target）：
+#   - skia_enable_fontmgr_win            -> DirectWrite（系统字体，默认）
+#   - skia_enable_fontmgr_custom_directory -> SkFontMgr_New_Custom_Directory
+# custom_directory 端口硬依赖 skia_use_freetype=true，所以这里同时打开
+# vendored FreeType（skia_use_system_freetype2=false 在 common.gn.args）。
+skia_use_freetype=true
 skia_enable_fontmgr_win=true
 skia_enable_fontmgr_win_gdi=false
+skia_enable_fontmgr_custom_directory=true
 skia_enable_winuwp=false
 
 # Skia 的 GN 全程不传 /MD 或 /MT，cl.exe 会落到默认的 /MT（静态 CRT）。
